@@ -1,0 +1,24 @@
+# Flask web framework
+Flask==2.3.3
+
+# File handling and security
+Werkzeug==2.3.7
+
+# PDF processing
+PyPDF2==3.0.1
+
+# DOCX processing
+python-docx==0.8.11
+
+# Natural Language Processing
+nltk==3.8.1
+
+# Machine Learning and Text Analysis
+scikit-learn==1.3.0
+numpy==1.24.3
+
+# Additional dependencies that might be needed
+click==8.1.7
+itsdangerous==2.1.2
+Jinja2==3.1.2
+MarkupSafe==2.1.3

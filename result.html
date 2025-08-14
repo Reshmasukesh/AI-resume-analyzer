@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Analysis Results - AI Resume Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.fog.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="min-h-screen relative overflow-hidden">
+    <!-- Animated Background -->
+    <div id="vanta-bg" class="fixed inset-0 z-0"></div>
+
+    <!-- Dark Overlay for Text Readability -->
+    <div class="fixed inset-0 bg-black bg-opacity-50 z-10"></div>
+
+    <!-- Main Content -->
+    <div class="relative z-20 min-h-screen py-8 px-4">
+        <div class="max-w-6xl mx-auto">
+
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <h1 class="text-4xl md:text-5xl font-bold text-white mb-4 animate-fade-in">
+                    📊 Analysis Results
+                </h1>
+                <p class="text-lg text-gray-200 animate-fade-in-delay">
+                    Here's how your resume matches the job description
+                </p>
+            </div>
+
+            <!-- Results Grid -->
+            <div class="grid lg:grid-cols-2 gap-8 mb-8">
+
+                <!-- Score Card with Chart -->
+                <div class="bg-white bg-opacity-10 backdrop-filter backdrop-blur-lg rounded-2xl p-8 text-center animate-slide-up">
+                    <h2 class="text-2xl font-bold text-white mb-6">Match Score</h2>
+
+                    <!-- File Info -->
+                    <div class="mb-6">
+                        <p class="text-gray-300">📄 Analyzed File:</p>
+                        <p class="text-white font-semibold">{{ filename }}</p>
+                    </div>
+
+                    <!-- Chart Container -->
+                    <div class="relative w-64 h-64 mx-auto mb-6">
+                        <canvas id="matchChart" width="256" height="256"></canvas>
+
+                        <!-- Animated Counter in Center -->
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="text-center">
+                                <div id="scoreCounter" class="text-4xl font-bold text-white">0%</div>
+                                <div class="text-sm text-gray-300 mt-1">Match Score</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Score Interpretation -->
+                    <div class="text-sm text-gray-300">
+                        {% if match_score >= 80 %}
+                            <span class="text-green-400 font-semibold">🎉 Excellent match!</span>
+                        {% elif match_score >= 60 %}
+                            <span class="text-yellow-400 font-semibold">👍 Good match!</span>
+                        {% elif match_score >= 40 %}
+                            <span class="text-orange-400 font-semibold">⚠️ Fair match</span>
+                        {% else %}
+                            <span class="text-red-400 font-semibold">📈 Room for improvement</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Skills Summary -->
+                <div class="bg-white bg-opacity-10 backdrop-filter backdrop-blur-lg rounded-2xl p-8 animate-slide-up-delay">
+                    <h2 class="text-2xl font-bold text-white mb-6 text-center">Skills Analysis</h2>
+
+                    <div class="space-y-6">
+                        <!-- Skills Stats -->
+                        <div class="grid grid-cols-3 gap-4 text-center">
+                            <div class="bg-white bg-opacity-10 rounded-lg p-4">
+                                <div class="text-2xl font-bold text-green-400">{{ matched_skills|length }}</div>
+                                <div class="text-sm text-gray-300">Matched Skills</div>
+                            </div>
+                            <div class="bg-white bg-opacity-10 rounded-lg p-4">
+                                <div class="text-2xl font-bold text-red-400">{{ missing_skills|length }}</div>
+                                <div class="text-sm text-gray-300">Missing Skills</div>
+                            </div>
+                            <div class="bg-white bg-opacity-10 rounded-lg p-4">
+                                <div class="text-2xl font-bold text-blue-400">{{ total_skills }}</div>
+                                <div class="text-sm text-gray-300">Total Skills</div>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm text-gray-300">
+                                <span>Skills Coverage</span>
+                                <span>{{ "%.1f"|format((matched_skills|length / total_skills * 100) if total_skills > 0 else 0) }}%</span>
+                            </div>
+                            <div class="w-full bg-gray-700 rounded-full h-3 overflow-hidden">
+                                <div 
+                                    class="h-full bg-gradient-to-r from-green-500 to-blue-500 rounded-full animate-progress-bar"
+                                    style="width: {{ (matched_skills|length / total_skills * 100) if total_skills > 0 else 0 }}%"
+                                ></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Skills Details -->
+            <div class="grid md:grid-cols-2 gap-8 mb-8">
+
+                <!-- Matched Skills -->
+                <div class="bg-white bg-opacity-10 backdrop-filter backdrop-blur-lg rounded-2xl p-8 animate-fade-in-up">
+                    <h3 class="text-xl font-bold text-green-400 mb-4 flex items-center">
+                        <span class="mr-2">✅</span> Matched Skills
+                    </h3>
+
+                    {% if matched_skills %}
+                        <div class="flex flex-wrap gap-2">
+                            {% for skill in matched_skills %}
+                                <span class="px-3 py-1 bg-green-500 bg-opacity-20 text-green-300 rounded-full text-sm border border-green-500 border-opacity-30 animate-skill-pop" style="animation-delay: {{ loop.index * 0.1 }}s">
+                                    {{ skill }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-gray-400 italic">No specific skill matches found. Try updating your resume with more relevant keywords.</p>
+                    {% endif %}
+                </div>
+
+                <!-- Missing Skills -->
+                <div class="bg-white bg-opacity-10 backdrop-filter backdrop-blur-lg rounded-2xl p-8 animate-fade-in-up-delay">
+                    <h3 class="text-xl font-bold text-red-400 mb-4 flex items-center">
+                        <span class="mr-2">❌</span> Missing Skills
+                    </h3>
+
+                    {% if missing_skills %}
+                        <div class="flex flex-wrap gap-2">
+                            {% for skill in missing_skills %}
+                                <span class="px-3 py-1 bg-red-500 bg-opacity-20 text-red-300 rounded-full text-sm border border-red-500 border-opacity-30 animate-skill-pop" style="animation-delay: {{ loop.index * 0.1 }}s">
+                                    {{ skill }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                        <p class="text-gray-400 text-sm mt-4">💡 Consider adding these skills to your resume or gaining experience in these areas.</p>
+                    {% else %}
+                        <p class="text-green-400">🎉 Great! Your resume covers all the key skills mentioned in the job description.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Recommendations -->
+            <div class="bg-white bg-opacity-10 backdrop-filter backdrop-blur-lg rounded-2xl p-8 mb-8 animate-fade-in-up-delay-2">
+                <h3 class="text-xl font-bold text-blue-400 mb-4 flex items-center">
+                    <span class="mr-2">💡</span> Recommendations
+                </h3>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-semibold text-white mb-2">To Improve Your Score:</h4>
+                        <ul class="text-gray-300 text-sm space-y-1">
+                            {% if missing_skills %}
+                                <li>• Add the missing skills to your resume if you have experience with them</li>
+                                <li>• Consider taking courses or gaining experience in the missing areas</li>
+                                <li>• Use similar keywords and terminology from the job description</li>
+                            {% else %}
+                                <li>• Your resume already matches well with the job requirements</li>
+                                <li>• Focus on quantifying your achievements with specific metrics</li>
+                                <li>• Ensure your experience clearly demonstrates these skills</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h4 class="font-semibold text-white mb-2">General Tips:</h4>
+                        <ul class="text-gray-300 text-sm space-y-1">
+                            <li>• Tailor your resume for each job application</li>
+                            <li>• Use action verbs and quantify your achievements</li>
+                            <li>• Include relevant projects and experiences</li>
+                            <li>• Keep your resume format clean and ATS-friendly</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="text-center space-x-4">
+                <a 
+                    href="{{ url_for('index') }}" 
+                    class="inline-block px-8 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white font-bold rounded-lg shadow-lg hover:from-blue-600 hover:to-purple-700 transform hover:scale-105 transition-all duration-300"
+                >
+                    🔄 Analyze Another Resume
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript for Animations and Chart -->
+    <script>
+        // Initialize Vanta.js Fog Background
+        VANTA.FOG({
+            el: "#vanta-bg",
+            mouseControls: true,
+            touchControls: true,
+            gyroControls: false,
+            minHeight: 200.00,
+            minWidth: 200.00,
+            highlightColor: 0x3b82f6,
+            midtoneColor: 0x1e40af,
+            lowlightColor: 0x1e3a8a,
+            baseColor: 0x0f172a,
+            blurFactor: 0.84,
+            speed: 1.60,
+            zoom: 1.10
+        });
+
+        // Match score data
+        const matchScore = {{ match_score }};
+
+        // Animated Counter
+        function animateCounter() {
+            const counter = document.getElementById('scoreCounter');
+            const duration = 2000; // 2 seconds
+            const steps = 60;
+            const increment = matchScore / steps;
+            let current = 0;
+
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= matchScore) {
+                    current = matchScore;
+                    clearInterval(timer);
+                }
+                counter.textContent = Math.round(current) + '%';
+            }, duration / steps);
+        }
+
+        // Chart.js Doughnut Chart
+        function createChart() {
+            const ctx = document.getElementById('matchChart').getContext('2d');
+
+            // Determine colors based on score
+            let scoreColor, backgroundColor;
+            if (matchScore >= 80) {
+                scoreColor = '#10b981'; // green
+                backgroundColor = '#065f46';
+            } else if (matchScore >= 60) {
+                scoreColor = '#f59e0b'; // yellow
+                backgroundColor = '#92400e';
+            } else if (matchScore >= 40) {
+                scoreColor = '#f97316'; // orange
+                backgroundColor = '#9a3412';
+            } else {
+                scoreColor = '#ef4444'; // red
+                backgroundColor = '#991b1b';
+            }
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [matchScore, 100 - matchScore],
+                        backgroundColor: [scoreColor, backgroundColor],
+                        borderWidth: 0,
+                        cutout: '75%'
+                    }]
+                },
+                options: {
+                    responsive: false,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: false
+                        }
+                    },
+                    animation: {
+                        animateRotate: true,
+                        animateScale: false,
+                        duration: 2000,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            });
+        }
+
+        // Initialize animations when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Start animations after a short delay
+            setTimeout(() => {
+                createChart();
+                animateCounter();
+            }, 500);
+
+            // Add stagger animation to skill tags
+            const skillTags = document.querySelectorAll('.animate-skill-pop');
+            skillTags.forEach((tag, index) => {
+                setTimeout(() => {
+                    tag.style.animationPlayState = 'running';
+                }, index * 100);
+            });
+        });
+
+        // Smooth scroll for better UX
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>
